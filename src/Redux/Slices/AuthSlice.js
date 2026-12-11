@@ -1,90 +1,100 @@
-// authSlice.js (full updated code)
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { setCookie, deleteCookie } from 'cookies-next';
 
-export const loginUser = createAsyncThunk('auth/loginUser', async ({ email, password }, { rejectWithValue }) => {
-  try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-      credentials: 'include',
-    });
-    const data = await response.json();
-    console.log('loginUser API response:', { status: response.status, data });
-    if (!response.ok) throw new Error(data.error || 'Login failed');
+export const loginUser = createAsyncThunk(
+  'auth/loginUser',
+  async ({ email, password }, { rejectWithValue }) => {
+    try {
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+        credentials: 'include',
+      });
 
-    // Save token to localStorage for Redux Persist
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('token', data.token);
+      const data = await response.json();
+      console.log('loginUser API response:', { status: response.status, data });
+
+      // ✅ Backend error ko seedha rejectWithValue se bhejo (throw nahi)
+      if (!response.ok) {
+        return rejectWithValue(data.error || 'Login failed');
+      }
+
+      // Save token to localStorage
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('token', data.token);
+      }
+
+      // Save token to cookie
+      setCookie('token', data.token, {
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60,
+        path: '/',
+      });
+
+      return {
+        user: {
+          id: data.user.id,
+          email: data.user.email,
+          role: data.user.role,
+          fullName: data.user.full_name,
+          title: data.user.title || '',
+          bio: data.user.bio || '',
+          phone: data.user.phone || '',
+          website: data.user.website || '',
+          linkedin: data.user.linkedin || '',
+          twitter: data.user.twitter || '',
+          profileImage: data.user.profile_image_url || '',
+        },
+        token: data.token,
+      };
+    } catch (error) {
+      console.error('loginUser network error:', error.message);
+      return rejectWithValue('Cannot connect to server. Check your internet.');
     }
-
-    // Save token to cookie for backend API authentication
-    setCookie('token', data.token, {
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-      path: '/',
-    });
-
-    return {
-      user: {
-        id: data.user.id,
-        email: data.user.email,
-        role: data.user.role,
-        fullName: data.user.full_name,
-        title: data.user.title || '',
-        bio: data.user.bio || '',
-        phone: data.user.phone || '',
-        website: data.user.website || '',
-        linkedin: data.user.linkedin || '',
-        twitter: data.user.twitter || '',
-        profileImage: data.user.profile_image_url || '',
-      },
-      token: data.token,
-    };
-  } catch (error) {
-    console.error('loginUser error:', error.message);
-    return rejectWithValue(error.message);
   }
-});
+);
 
-export const verifyToken = createAsyncThunk('auth/verifyToken', async (_, { rejectWithValue }) => {
-  try {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) throw new Error('No token found');
+export const verifyToken = createAsyncThunk(
+  'auth/verifyToken',
+  async (_, { rejectWithValue }) => {
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) throw new Error('No token found');
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: 'include',
-    });
-    const data = await response.json();
-    console.log('verifyToken API response:', { status: response.status, data });
-    if (!response.ok) throw new Error(data.error || 'Token verification failed');
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+      const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+      });
+      const data = await response.json();
+      console.log('verifyToken API response:', { status: response.status, data });
+      if (!response.ok) throw new Error(data.error || 'Token verification failed');
 
-    return {
-      user: {
-        id: data.user.id,
-        email: data.user.email,
-        role: data.user.role,
-        fullName: data.user.full_name,
-        title: data.user.title || '',
-        bio: data.user.bio || '',
-        phone: data.user.phone || '',
-        website: data.user.website || '',
-        linkedin: data.user.linkedin || '',
-        twitter: data.user.twitter || '',
-        profileImage: data.user.profile_image_url || '',
-      },
-      token,
-    };
-  } catch (error) {
-    console.error('verifyToken error:', error.message);
-    return rejectWithValue(error.message);
+      return {
+        user: {
+          id: data.user.id,
+          email: data.user.email,
+          role: data.user.role,
+          fullName: data.user.full_name,
+          title: data.user.title || '',
+          bio: data.user.bio || '',
+          phone: data.user.phone || '',
+          website: data.user.website || '',
+          linkedin: data.user.linkedin || '',
+          twitter: data.user.twitter || '',
+          profileImage: data.user.profile_image_url || '',
+        },
+        token,
+      };
+    } catch (error) {
+      console.error('verifyToken error:', error.message);
+      return rejectWithValue(error.message);
+    }
   }
-});
+);
 
 const authSlice = createSlice({
   name: 'auth',

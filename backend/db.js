@@ -4,7 +4,7 @@ const con = new Client({
   host: "localhost",
   user: "postgres",
   port: 5432,
-  password: "sheraz12",   
+  password: "sheraz03",   
   database: "unifyp"
 });
 

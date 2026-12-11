@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { loginUser } from '../Redux/Slices/AuthSlice';
 import { useRouter } from 'next/navigation';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const AuthForm = ({ mode, role, toggleMode }) => {
   const [formData, setFormData] = useState({
@@ -19,6 +20,8 @@ const AuthForm = ({ mode, role, toggleMode }) => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const dispatch = useDispatch();
   const router = useRouter();
@@ -28,6 +31,15 @@ const AuthForm = ({ mode, role, toggleMode }) => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // 🔑 Error ko har shape se nikalne ka helper
+  const extractErrorMessage = (err) => {
+    if (typeof err === 'string') return err;          // rejectWithValue string
+    if (err?.payload) return err.payload;             // Redux unwrap payload
+    if (err?.message) return err.message;             // Error object
+    if (err?.error) return err.error;
+    return 'Something went wrong. Please try again.';
   };
 
   const handleSubmit = async (e) => {
@@ -55,10 +67,13 @@ const AuthForm = ({ mode, role, toggleMode }) => {
 
     try {
       if (mode === 'login') {
-        const result = await dispatch(loginUser({
-          email: formData.email,
-          password: formData.password,
-        })).unwrap();
+        const result = await dispatch(
+          loginUser({
+            email: formData.email,
+            password: formData.password,
+          })
+        ).unwrap();
+
         console.log('loginUser result:', result);
 
         if (!result.user.role || !['entrepreneur', 'investor'].includes(result.user.role)) {
@@ -114,8 +129,8 @@ const AuthForm = ({ mode, role, toggleMode }) => {
         });
       }
     } catch (err) {
-      console.error('Auth error:', err.message);
-      setError(err.message || 'Something went wrong. Please try again.');
+      console.error('Auth error:', err);           // ← poora object log
+      setError(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -215,16 +230,26 @@ const AuthForm = ({ mode, role, toggleMode }) => {
         />
       </div>
 
-      <div>
+      {/* Password with Eye Icon */}
+      <div className="relative">
         <input
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           name="password"
           placeholder="Password *"
-          className="w-full p-2 rounded-md bg-[#2A2A2A] border border-[#3A3A3A] text-[#F0F0F0] focus:outline-none focus:ring-1 focus:ring-[#D0140F]"
+          className="w-full p-2 pr-10 rounded-md bg-[#2A2A2A] border border-[#3A3A3A] text-[#F0F0F0] focus:outline-none focus:ring-1 focus:ring-[#D0140F]"
           value={formData.password}
           onChange={handleInputChange}
           required
         />
+        <button
+          type="button"
+          onClick={() => setShowPassword(!showPassword)}
+          className="absolute inset-y-0 right-3 flex items-center text-[#AAAAAA] hover:text-[#F0F0F0] cursor-pointer"
+          tabIndex={-1}
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+        >
+          {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+        </button>
       </div>
 
       {mode === 'login' && (
@@ -239,17 +264,27 @@ const AuthForm = ({ mode, role, toggleMode }) => {
         </div>
       )}
 
+      {/* Confirm Password with Eye Icon */}
       {mode === 'signup' && (
-        <div>
+        <div className="relative">
           <input
-            type="password"
+            type={showConfirmPassword ? 'text' : 'password'}
             name="confirmPassword"
             placeholder="Confirm Password *"
-            className="w-full p-2 rounded-md bg-[#2A2A2A] border border-[#3A3A3A] text-[#F0F0F0] focus:outline-none focus:ring-1 focus:ring-[#D0140F]"
+            className="w-full p-2 pr-10 rounded-md bg-[#2A2A2A] border border-[#3A3A3A] text-[#F0F0F0] focus:outline-none focus:ring-1 focus:ring-[#D0140F]"
             value={formData.confirmPassword}
             onChange={handleInputChange}
             required
           />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            className="absolute inset-y-0 right-3 flex items-center text-[#AAAAAA] hover:text-[#F0F0F0] cursor-pointer"
+            tabIndex={-1}
+            aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+          >
+            {showConfirmPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+          </button>
         </div>
       )}
 

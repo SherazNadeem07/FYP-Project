@@ -591,16 +591,15 @@ export default function EntrepreneurDashboard() {
                       </button>
                       <button
                         onClick={() => handleEditPitch(pitch)}
-                        className="text-[#FFB800] hover:text-[#E6A700]"
-                        disabled={pitch.status === 'Funded' || pitch.status === 'Live'}
-                        title={pitch.status === 'Funded' || pitch.status === 'Live' ? 'Cannot edit funded or live pitches' : ''}
-                      >
+                        className="text-[#FFB800] hover:text-[#E6A700] cursor-pointer"
+                        disabled={pitch.status === 'Funded'}
+                        title={pitch.status === 'Funded' ? 'Cannot edit Funded pitches' : 'Edit pitch'}>
                         <FiEdit />
                       </button>
                       <button
                         onClick={() => handleDeletePitch(pitch.id)}
-                        className="text-[#D0140F] hover:text-[#B0100D]"
-                        disabled={pitch.status === 'Funded' || pitch.status === 'Live'}
+                        className="text-[#D0140F] hover:text-[#B0100D] cursor-pointer"
+                        // disabled={pitch.status === 'Funded' || pitch.status === 'Live'}
                         title={pitch.status === 'Funded' || pitch.status === 'Live' ? 'Cannot delete funded or live pitches' : ''}
                       >
                         <FiTrash />

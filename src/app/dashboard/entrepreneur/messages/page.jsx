@@ -82,6 +82,7 @@ export default function EntrepreneurMessagesPage() {
 
       if (response.ok) {
         const data = await response.json();
+        console.log("unread count from backend", data)
         setNotifications(data.unreadCount || 0);
       }
     } catch (error) {

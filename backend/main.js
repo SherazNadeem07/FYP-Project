@@ -32,7 +32,7 @@ const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'postgres',
   port: process.env.DB_PORT || 5432,
-  password: process.env.DB_PASSWORD || 'sheraz12',
+  password: process.env.DB_PASSWORD || 'sheraz03',
   database: process.env.DB_NAME || 'unifyp'
 });
 
@@ -216,14 +216,21 @@ app.post('/api/auth/login', async (req, res) => {
       [email]
     );
 
+    //  Email galat ka alag message
     if (result.rows.length === 0) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({
+        error: 'No account found with this email. Please sign up.'
+      });
     }
 
     const user = result.rows[0];
     const validPassword = await bcrypt.compare(password, user.password);
+
+    //  Password galat ka alag message
     if (!validPassword) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({
+        error: 'Incorrect password. Please try again.'
+      });
     }
 
     const token = generateToken(user.id, user.role);
@@ -748,8 +755,8 @@ app.put('/api/entrepreneur/pitches/:id', authenticateToken, async (req, res) => 
     }
 
     const currentStatus = checkResult.rows[0].status;
-    if (currentStatus === 'Live' || currentStatus === 'Funded') {
-      return res.status(403).json({ error: 'Cannot edit Live or Funded pitches' });
+    if (currentStatus === 'Rejected' || currentStatus === 'Funded') {
+      return res.status(403).json({ error: 'Cannot edit Rejected pitche' });
     }
 
     const result = await pool.query(
@@ -826,9 +833,9 @@ app.delete('/api/entrepreneur/pitches/:id', authenticateToken, async (req, res) 
     }
 
     const currentStatus = checkResult.rows[0].status;
-    if (currentStatus === 'Live' || currentStatus === 'Funded') {
-      return res.status(403).json({ error: 'Cannot delete Live or Funded pitches' });
-    }
+    // if (currentStatus === 'Funded' || currentStatus === 'Rejected') {
+    //   return res.status(403).json({ error: 'Cannot delete  or Funded pitches' });
+    // }
 
     await pool.query(
       'DELETE FROM pitches WHERE id = $1 AND user_id = $2',
